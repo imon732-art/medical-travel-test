@@ -1,11 +1,11 @@
 // CareBridge test site. Reads brand from config.js and sample content from data.js.
-// Requests are saved in THIS browser only (localStorage). No server is used in the test build.
+// Requests and tracking go to the test server API (/api/requests, /api/track).
 (() => {
   'use strict';
 
   const CFG = window.SITE_CONFIG;
   const D = window.SITE_DATA;
-  const KEY = { lang: 'ct_lang', cur: 'ct_cur', cases: 'ct_cases' };
+  const KEY = { lang: 'ct_lang', cur: 'ct_cur' };
 
   let lang = localStorage.getItem(KEY.lang) === 'bn' ? 'bn' : 'en';
   let cur = localStorage.getItem(KEY.cur) === 'INR' ? 'INR' : 'BDT';
@@ -27,7 +27,7 @@
       cities: 'Cities', prices: 'Prices', how: 'How it works', faq: 'FAQ', track: 'Track case', contact: 'Contact',
       city: 'City', all: 'All', specialty: 'Specialty', type: 'Type', request: 'Request', details: 'View details',
       book: 'Request booking', back: 'Back', from: 'from', perDay: '/ day', perHour: '/ hour', perMonth: '/ month', perWeek: '/ week',
-      sendReq: 'Send request', caseId: 'Your case ID', savedNote: 'Test build: this request is saved only in this browser. No staff team receives it yet.',
+      sendReq: 'Send request', caseId: 'Your case ID', savedNote: 'Test build: your request is sent to the admin team. Sample data only.',
       legal: 'Legal', ratesNote: 'Sample rates. Final prices are confirmed in a quote.',
       heroTitle: 'Medical care in India, arranged from Bangladesh',
       heroLead: 'Find doctors and hospitals, book stays, caretakers and transport, and follow your request as one case.',
@@ -39,7 +39,7 @@
       cities: 'শহর', prices: 'দাম', how: 'কীভাবে কাজ করে', faq: 'সাধারণ প্রশ্ন', track: 'কেস ট্র্যাক', contact: 'যোগাযোগ',
       city: 'শহর', all: 'সব', specialty: 'বিভাগ', type: 'ধরন', request: 'অনুরোধ', details: 'বিস্তারিত',
       book: 'বুকিংয়ের অনুরোধ', back: 'ফিরে যান', from: 'শুরু', perDay: '/ দিন', perHour: '/ ঘণ্টা', perMonth: '/ মাস', perWeek: '/ সপ্তাহ',
-      sendReq: 'অনুরোধ পাঠান', caseId: 'আপনার কেস আইডি', savedNote: 'টেস্ট বিল্ড: এই অনুরোধ শুধু এই ব্রাউজারে সংরক্ষিত হয়েছে। টিম এখনো পায়নি।',
+      sendReq: 'অনুরোধ পাঠান', caseId: 'আপনার কেস আইডি', savedNote: 'টেস্ট বিল্ড: আপনার অনুরোধ অ্যাডমিন টিমের কাছে যাবে। নমুনা তথ্য।',
       legal: 'আইনি', ratesNote: 'নমুনা রেট। চূড়ান্ত দাম কোটেশনে নিশ্চিত হবে।',
       heroTitle: 'ভারতে চিকিৎসা, বাংলাদেশ থেকেই আয়োজন',
       heroLead: 'ডাক্তার ও হাসপাতাল খুঁজুন, থাকা, কেয়ারগিভার ও গাড়ির বুকিং করুন, আর সব অনুরোধ এক কেসে ট্র্যাক করুন।',
@@ -475,18 +475,20 @@
       title: t('track'),
       html,
       after: () => {
-        q('#track-form').addEventListener('submit', (e) => {
+        q('#track-form').addEventListener('submit', async (e) => {
           e.preventDefault();
           const f = e.currentTarget;
-          const id = f.id.value.trim().toUpperCase();
-          const phone = f.phone.value.replace(/\s/g, '');
-          const c = loadCases().find((x) => x.id === id && x.phone.replace(/\s/g, '') === phone);
           const out = q('#track-out');
-          if (!c) { q('#track-err').textContent = lang === 'bn' ? 'এই কেস আইডি ও নম্বরে কিছু পাওয়া যায়নি।' : 'No case found for this ID and phone.'; out.innerHTML = ''; return; }
           q('#track-err').textContent = '';
-          out.innerHTML = `<div class="case-box"><strong>${esc(c.id)}</strong> · ${esc(c.serviceName)}
-            <p><span class="status-pill">${esc(c.status)}</span></p>
-            <p class="muted">${esc(lang === 'bn' ? 'জমা: ' : 'Submitted: ')}${esc(new Date(c.created).toLocaleString())}</p></div>`;
+          try {
+            const c = await api('/api/track', { method: 'POST', body: { id: f.id.value.trim(), phone: f.phone.value.trim() } });
+            out.innerHTML = `<div class="case-box"><strong>${esc(c.id)}</strong> · ${esc(c.serviceName)}
+              <p><span class="status-pill">${esc(c.status)}</span></p>
+              <p class="muted">${esc(lang === 'bn' ? 'জমা: ' : 'Submitted: ')}${esc(new Date(c.created).toLocaleString())}</p></div>`;
+          } catch (ex) {
+            out.innerHTML = '';
+            q('#track-err').textContent = lang === 'bn' ? 'এই কেস আইডি ও নম্বরে কিছু পাওয়া যায়নি।' : ex.message;
+          }
         });
       },
     };
@@ -564,7 +566,7 @@
         </form>
         <div id="req-out"></div>`,
       after: () => {
-        q('#req-form').addEventListener('submit', (e) => {
+        q('#req-form').addEventListener('submit', async (e) => {
           e.preventDefault();
           const f = e.currentTarget;
           const err = q('#req-err');
@@ -574,27 +576,33 @@
           if (!/^\+?[0-9 ()-]{8,20}$/.test(phone)) return (err.textContent = lang === 'bn' ? 'সঠিক নম্বর লিখুন।' : 'Please enter a valid phone number.');
           if (!f.consent.checked) return (err.textContent = lang === 'bn' ? 'সম্মতি দিন।' : 'Please tick the consent box.');
           err.textContent = '';
-          const c = {
-            id: 'CB-' + Math.random().toString(36).slice(2, 8).toUpperCase(),
-            type: f.type.value,
-            serviceName: L(SERVICE_NAMES[f.type.value]) + (f.itemName.value ? ' · ' + f.itemName.value : ''),
-            name, phone,
-            city: f.city.value,
-            date: f.date.value,
-            guests: f.guests.value,
-            slot: f.slot ? f.slot.value : '',
-            plan: f.plan ? f.plan.value : '',
-            notes: f.notes.value.trim(),
-            status: 'New',
-            created: new Date().toISOString(),
-          };
-          const all = loadCases();
-          all.push(c);
-          localStorage.setItem(KEY.cases, JSON.stringify(all));
-          q('#req-out').innerHTML = `<div class="case-box"><h3>${esc(t('caseId'))}</h3><p><strong style="font-size:1.3rem">${esc(c.id)}</strong></p>
-            <p class="muted">${esc(c.serviceName)} · ${esc(c.status)}</p>
-            <p><a href="#/track?id=${esc(c.id)}">${lang === 'bn' ? 'অবস্থা দেখুন' : 'Track this case'}</a></p></div>`;
-          f.reset();
+          const submit = f.querySelector('button[type=submit]');
+          submit.disabled = true;
+          try {
+            const body = {
+              type: f.type.value,
+              serviceName: L(SERVICE_NAMES[f.type.value]) + (f.itemName.value ? ' · ' + f.itemName.value : ''),
+              name, phone,
+              city: f.city.value,
+              date: f.date.value,
+              guests: f.guests.value,
+              slot: f.slot ? f.slot.value : '',
+              plan: f.plan ? f.plan.value : '',
+              notes: f.notes.value.trim(),
+              consent: f.consent.checked,
+            };
+            const r = await api('/api/requests', { method: 'POST', body });
+            q('#req-out').innerHTML = `<div class="case-box"><h3>${esc(t('caseId'))}</h3><p><strong style="font-size:1.3rem">${esc(r.id)}</strong></p>
+              <p class="muted">${esc(body.serviceName)} · ${esc(r.status)}</p>
+              <p>${lang === 'bn' ? 'আমাদের টিম এই অনুরোধ পেয়েছে। কেস আইডি সংরক্ষণ করুন।' : 'Our team has received this request. Keep your case ID.'}</p>
+              <p><a href="#/track?id=${esc(r.id)}">${lang === 'bn' ? 'অবস্থা দেখুন' : 'Track this case'}</a></p></div>`;
+            f.reset();
+            f.querySelector('[name=city]').value = body.city;
+          } catch (ex) {
+            err.textContent = ex.message;
+          } finally {
+            submit.disabled = false;
+          }
         });
       },
     };
@@ -608,8 +616,17 @@
     return null;
   }
 
-  function loadCases() {
-    try { return JSON.parse(localStorage.getItem(KEY.cases) || '[]'); } catch { return []; }
+  // Calls the test server API. Throws an Error with the server's message on failure.
+  async function api(path, opts = {}) {
+    const res = await fetch(path, {
+      method: opts.method || 'GET',
+      headers: { 'Content-Type': 'application/json' },
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+    });
+    let data = {};
+    try { data = await res.json(); } catch { /* no body */ }
+    if (!res.ok) throw new Error(data.error || 'Request failed');
+    return data;
   }
 
   // ---------- shared list page ----------

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>CareBridge admin (test)</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/admin/admin.css" />
+</head>
+<body class="admin">
+  <header class="site-header">
+    <div class="wrap bar">
+      <strong>CareBridge · Admin <span class="tag">test</span></strong>
+      <div class="bar-actions" id="top-actions" hidden>
+        <a class="chip" href="/" target="_blank" rel="noopener">View public site</a>
+        <button class="chip" id="logout" type="button">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap admin-main" id="app">
+    <section id="login" class="card login-card">
+      <h1>Admin login</h1>
+      <p class="muted">Enter the admin password set for this site.</p>
+      <form id="login-form" class="stack">
+        <label>Password<input type="password" name="password" autocomplete="current-password" required /></label>
+        <div><button class="btn" type="submit">Log in</button></div>
+        <div class="err" id="login-err" role="alert"></div>
+      </form>
+    </section>
+
+    <section id="console" hidden>
+      <nav class="tabs" id="tabs" aria-label="Admin sections"></nav>
+      <div id="panel"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/admin/admin.js"></script>
+</body>
+</html>

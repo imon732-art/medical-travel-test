@@ -1,0 +1,24 @@
+[hidden] { display: none !important; }
+.admin-main { padding-top: 22px; padding-bottom: 60px; }
+.login-card { max-width: 420px; margin: 40px auto; }
+.stack { display: grid; gap: 12px; }
+.stack label, .form label { display: grid; gap: 4px; font-weight: 600; color: var(--dark); font-size: .92rem; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.tab { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; font: inherit; font-size: .9rem; }
+.tab[aria-selected="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.toolbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 10px; }
+table.list { width: 100%; border-collapse: collapse; background: #fff; font-size: .92rem; }
+table.list th, table.list td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.list th { background: #f3f7f8; color: var(--dark); }
+.form { border: 1px solid var(--primary); border-radius: var(--radius); padding: 16px; margin: 16px 0; background: #fbfefe; display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 720px) { .form { grid-template-columns: 1fr 1fr; } .form .full { grid-column: 1 / -1; } }
+.form textarea { min-height: 70px; }
+.inline { display: flex; gap: 6px; flex-wrap: wrap; }
+.danger { background: #fff; color: #9b1c1c; border: 1px solid #9b1c1c; }
+.small-muted { font-size: .85rem; color: var(--muted); }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--dark); color: #fff; padding: 10px 16px; border-radius: 10px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+.toast.show { opacity: 1; }
+.badge { display: inline-block; border-radius: 999px; padding: 2px 8px; background: var(--primary-soft); color: var(--primary-dark); font-size: .8rem; }
+.cell-actions { white-space: nowrap; }
+.cell-actions button { margin-right: 4px; }
+.table-wrap { overflow-x: auto; }
